@@ -93,7 +93,7 @@ export default function Notes() {
       ) : (
         <div className="grid">
           {notes.map((n) => (
-            <NoteCard key={n.id} note={n}
+            <NoteCard key={n.id} note={n} user={user}
               onPin={(x) => run(() => api(`/notes/${x.id}/pin`, { method: 'PATCH' }))}
               onEdit={setEditing}
               onDelete={remove} />
