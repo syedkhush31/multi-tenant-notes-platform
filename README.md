@@ -1,5 +1,7 @@
 # Multi-Tenant Notes Platform
 
+[![Tests](https://github.com/syedkhush31/multi-tenant-notes-platform/actions/workflows/test.yml/badge.svg)](https://github.com/syedkhush31/multi-tenant-notes-platform/actions/workflows/test.yml)
+
 A mini Notion/Slack-style workspace where each **organisation (tenant)** has its own private notes, users and plan.
 The focus of the project is **security: tenant isolation is enforced in the backend on every query**, and automated tests prove it.
 

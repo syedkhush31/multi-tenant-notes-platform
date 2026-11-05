@@ -1,7 +1,6 @@
 // Central error handler: turns thrown errors into { success, message, data } responses.
 const { sendError } = require('../utils/response');
 
-// eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
   // Errors we threw on purpose (HttpError) carry a safe message + status.
   if (err.status) return sendError(res, err.status, err.message);

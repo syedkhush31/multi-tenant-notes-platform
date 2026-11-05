@@ -1,5 +1,4 @@
 // App entry: mounts React and provides routing + auth state to every page.
-import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
