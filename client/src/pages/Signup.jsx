@@ -1,13 +1,12 @@
 // Sign up creates a NEW organisation and makes this user its Admin.
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { FiFileText } from 'react-icons/fi';
+import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import AuthLayout from '../components/AuthLayout.jsx';
 import PasswordInput from '../components/PasswordInput.jsx';
 
 export default function Signup() {
   const { user, signup } = useAuth();
-  const navigate = useNavigate();
   const [form, setForm] = useState({ organisationName: '', name: '', email: '', password: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -22,7 +21,6 @@ export default function Signup() {
     setBusy(true);
     try {
       await signup(form);
-      navigate('/');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -31,10 +29,12 @@ export default function Signup() {
   };
 
   return (
-    <div className="auth-page">
-      <form className="auth-card" onSubmit={submit}>
-        <div className="brand"><FiFileText /> Notes Platform</div>
-        <h1>Create your organisation</h1>
+    <AuthLayout>
+      <form className="auth-form" onSubmit={submit}>
+        <div>
+          <h1>Create your organisation</h1>
+          <p className="muted">You will be its admin. Free for up to 3 notes.</p>
+        </div>
         {error && <div className="alert alert-error">{error}</div>}
         <label>Organisation name
           <input required maxLength={100} value={form.organisationName} onChange={set('organisationName')} />
@@ -54,6 +54,6 @@ export default function Signup() {
         </button>
         <p className="muted center">Already have an account? <Link to="/login">Log in</Link></p>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

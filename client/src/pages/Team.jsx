@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import PasswordInput from '../components/PasswordInput.jsx';
+import Avatar from '../components/Avatar.jsx';
+import { SkeletonRows } from '../components/Skeleton.jsx';
 
 const EMPTY_FORM = { name: '', email: '', password: '', role: 'member' };
 
@@ -43,7 +45,7 @@ export default function Team() {
 
   return (
     <>
-      <div className="page-head"><h1>Team</h1></div>
+      <div className="page-head"><div><h1>Team</h1><p className="page-sub"><span className="num">{users.length}</span> {users.length === 1 ? 'member' : 'members'} in your organisation</p></div></div>
       {error && <div className="alert alert-error">{error}</div>}
       {message && <div className="alert alert-ok">{message}</div>}
 
@@ -71,7 +73,7 @@ export default function Team() {
       </section>
 
       <section className="panel table-wrap">
-        {loading ? <div className="state">Loading team...</div>
+        {loading ? <SkeletonRows />
           : loadError ? (
             <div className="state"><p>Could not load team: {loadError}</p><button className="btn" onClick={load}>Try again</button></div>
           ) : (
@@ -80,7 +82,7 @@ export default function Team() {
               <tbody>
                 {users.map((u) => (
                   <tr key={u.id}>
-                    <td>{u.name}{u.id === me.id && <span className="muted"> (you)</span>}</td>
+                    <td><span className="person"><Avatar name={u.name} />{u.name}{u.id === me.id && <span className="muted"> (you)</span>}</span></td>
                     <td>{u.email}</td>
                     <td>
                       <select value={u.role} aria-label={`Role for ${u.name}`} onChange={(e) => changeRole(u, e.target.value)}>

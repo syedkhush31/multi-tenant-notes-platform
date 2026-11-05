@@ -1,8 +1,9 @@
 // Opened from the emailed link: /reset-password?token=...
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { FiFileText } from 'react-icons/fi';
+import { FiAlertCircle, FiCheckCircle } from 'react-icons/fi';
 import { api } from '../api/api.js';
+import AuthLayout from '../components/AuthLayout.jsx';
 import PasswordInput from '../components/PasswordInput.jsx';
 
 export default function ResetPassword() {
@@ -30,25 +31,25 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="auth-page">
-      <form className="auth-card" onSubmit={submit}>
-        <div className="brand"><FiFileText /> Notes Platform</div>
+    <AuthLayout>
+      <form className="auth-form" onSubmit={submit}>
         <h1>Choose a new password</h1>
         {!token ? (
           <>
-            <div className="alert alert-error">This reset link is invalid or has expired</div>
-            <p className="muted center"><Link to="/forgot-password">Request a new link</Link></p>
+            <div className="alert alert-error"><FiAlertCircle /><span>This reset link is invalid or has expired</span></div>
+            <Link className="btn full" to="/forgot-password">Request a new link</Link>
           </>
         ) : done ? (
           <>
-            <div className="alert alert-ok">Your password was updated.</div>
+            <div className="alert alert-ok"><FiCheckCircle /><span>Your password was updated.</span></div>
             <Link className="btn btn-primary full" to="/login">Log in</Link>
           </>
         ) : (
           <>
             {error && (
               <div className="alert alert-error">
-                {error} {error.includes('link') && <Link to="/forgot-password">Request a new link</Link>}
+                <FiAlertCircle />
+                <span>{error} {error.includes('link') && <Link to="/forgot-password">Request a new link</Link>}</span>
               </div>
             )}
             <label>New password
@@ -65,6 +66,6 @@ export default function ResetPassword() {
           </>
         )}
       </form>
-    </div>
+    </AuthLayout>
   );
 }

@@ -13,10 +13,11 @@ import Admin from './pages/Admin.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import ChangePassword from './pages/ChangePassword.jsx';
+import { SkeletonRows } from './components/Skeleton.jsx';
 
 function ProtectedRoute({ children, adminOnly, platformAdminOnly }) {
   const { user, loading } = useAuth();
-  if (loading) return <div className="state">Loading...</div>;
+  if (loading) return <div className="app-loading"><SkeletonRows rows={5} /></div>;
   if (!user) return <Navigate to="/login" replace />;
   // Admin-created account still on its temporary password: nothing else is usable.
   if (user.mustChangePassword) return <Navigate to="/set-password" replace />;
@@ -35,7 +36,7 @@ function ProtectedRoute({ children, adminOnly, platformAdminOnly }) {
 // the user is sent on to the app.
 function SetPassword() {
   const { user, loading } = useAuth();
-  if (loading) return <div className="state">Loading...</div>;
+  if (loading) return <div className="app-loading"><SkeletonRows rows={5} /></div>;
   if (!user) return <Navigate to="/login" replace />;
   if (!user.mustChangePassword) return <Navigate to="/" replace />;
   return <ChangePassword forced />;

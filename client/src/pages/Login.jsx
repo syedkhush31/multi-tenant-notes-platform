@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { FiFileText } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext.jsx';
+import AuthLayout from '../components/AuthLayout.jsx';
 import PasswordInput from '../components/PasswordInput.jsx';
 
 export default function Login() {
@@ -20,17 +20,19 @@ export default function Login() {
     try {
       await login(form.email, form.password); // the redirect above happens once user is set
     } catch (err) {
-      setError(err.message);
+      setError(err.message); // includes "Too many attempts. Try again in 15 minutes."
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="auth-page">
-      <form className="auth-card" onSubmit={submit}>
-        <div className="brand"><FiFileText /> Notes Platform</div>
-        <h1>Log in</h1>
+    <AuthLayout>
+      <form className="auth-form" onSubmit={submit}>
+        <div>
+          <h1>Log in</h1>
+          <p className="muted">Welcome back. Enter your details to continue.</p>
+        </div>
         {error && <div className="alert alert-error">{error}</div>}
         <label>Email
           <input type="email" required autoComplete="email" value={form.email}
@@ -46,6 +48,6 @@ export default function Login() {
         <p className="muted center"><Link to="/forgot-password">Forgot password?</Link></p>
         <p className="muted center">New here? <Link to="/signup">Create an organisation</Link></p>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

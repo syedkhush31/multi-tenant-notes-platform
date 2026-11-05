@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { SkeletonRows } from '../components/Skeleton.jsx';
 
 const fmt = (d) => new Date(d).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const fmtDate = (d) => new Date(d).toLocaleDateString(undefined, { dateStyle: 'medium' });
@@ -50,7 +51,7 @@ export default function Admin() {
     }
   };
 
-  if (loading) return <div className="state">Loading...</div>;
+  if (loading) return <SkeletonRows rows={6} />;
   if (loadError) {
     return (
       <div className="state">
@@ -62,7 +63,7 @@ export default function Admin() {
 
   return (
     <>
-      <div className="page-head"><h1>Platform admin</h1></div>
+      <div className="page-head"><div><h1>Platform admin</h1><p className="page-sub">Counts and settings only. Notes are never shown here.</p></div></div>
       {error && <div className="alert alert-error">{error}</div>}
 
       <div className="stats">

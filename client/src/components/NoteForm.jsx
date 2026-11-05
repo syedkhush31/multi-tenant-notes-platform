@@ -1,10 +1,16 @@
-// Form used for both creating and editing a note. Shown as a modal dialog.
-import { useState } from 'react';
+// Form used for both creating and editing a note. Shown as a modal dialog (Esc closes it).
+import { useEffect, useState } from 'react';
 import { FiX } from 'react-icons/fi';
 
 export default function NoteForm({ note, onSave, onCancel }) {
   const [title, setTitle] = useState(note?.title || '');
   const [content, setContent] = useState(note?.content || '');
+
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onCancel(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onCancel]);
 
   const submit = (e) => {
     e.preventDefault();
@@ -13,7 +19,8 @@ export default function NoteForm({ note, onSave, onCancel }) {
 
   return (
     <div className="modal-backdrop" onClick={onCancel}>
-      <form className="modal" onSubmit={submit} onClick={(e) => e.stopPropagation()}>
+      <form className="modal" role="dialog" aria-modal="true" aria-label={note ? 'Edit note' : 'New note'}
+        onSubmit={submit} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h2>{note ? 'Edit note' : 'New note'}</h2>
           <button type="button" className="icon-btn" aria-label="Close" onClick={onCancel}><FiX /></button>
