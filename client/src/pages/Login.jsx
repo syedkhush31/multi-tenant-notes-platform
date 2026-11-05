@@ -1,24 +1,23 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { FiFileText } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function Login() {
   const { user, login } = useAuth();
-  const navigate = useNavigate();
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (user) return <Navigate to="/" replace />;
+  // Already signed in (or just logged in): platform admins go to their Admin page.
+  if (user) return <Navigate to={user.isPlatformAdmin ? '/admin' : '/'} replace />;
 
   const submit = async (e) => {
     e.preventDefault();
     setError('');
     setBusy(true);
     try {
-      await login(form.email, form.password);
-      navigate('/');
+      await login(form.email, form.password); // the redirect above happens once user is set
     } catch (err) {
       setError(err.message);
     } finally {

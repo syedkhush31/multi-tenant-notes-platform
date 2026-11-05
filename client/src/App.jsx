@@ -9,12 +9,15 @@ import Signup from './pages/Signup.jsx';
 import Notes from './pages/Notes.jsx';
 import Team from './pages/Team.jsx';
 import Billing from './pages/Billing.jsx';
+import Admin from './pages/Admin.jsx';
 
-function ProtectedRoute({ children, adminOnly }) {
+function ProtectedRoute({ children, adminOnly, platformAdminOnly }) {
   const { user, loading } = useAuth();
   if (loading) return <div className="state">Loading...</div>;
   if (!user) return <Navigate to="/login" replace />;
   if (adminOnly && user.role !== 'admin') return <Navigate to="/" replace />;
+  // Platform admin pages: hidden for everyone else (the backend enforces this too).
+  if (platformAdminOnly && !user.isPlatformAdmin) return <Navigate to="/" replace />;
   return (
     <div className="app-shell">
       <Sidebar />
@@ -31,6 +34,7 @@ export default function App() {
       <Route path="/" element={<ProtectedRoute><Notes /></ProtectedRoute>} />
       <Route path="/team" element={<ProtectedRoute adminOnly><Team /></ProtectedRoute>} />
       <Route path="/billing" element={<ProtectedRoute adminOnly><Billing /></ProtectedRoute>} />
+      <Route path="/admin" element={<ProtectedRoute platformAdminOnly><Admin /></ProtectedRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

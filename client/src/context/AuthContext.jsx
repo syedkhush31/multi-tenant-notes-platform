@@ -30,7 +30,7 @@ export function AuthProvider({ children }) {
   useEffect(() => { if (user) refreshOrg(); }, [user, refreshOrg]);
 
   // Used by both login and signup: save the token and the user.
-  const handleAuth = (data) => { setToken(data.token); setUser(data.user); };
+  const handleAuth = (data) => { setToken(data.token); setUser(data.user); return data.user; };
 
   const login = async (email, password) =>
     handleAuth(await api('/auth/login', { method: 'POST', body: { email, password } }));

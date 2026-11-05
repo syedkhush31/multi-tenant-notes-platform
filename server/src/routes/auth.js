@@ -27,6 +27,9 @@ function publicUser(user) {
     email: user.email,
     role: user.role,
     tenantId: user.tenant_id,
+    // Read-only: the UI uses it to show the Admin page link. It can only be
+    // changed in the database (seed.sql or scripts/makePlatformAdmin.js).
+    isPlatformAdmin: Boolean(user.is_platform_admin),
   };
 }
 
@@ -72,12 +75,19 @@ router.post('/login', async (req, res, next) => {
     const email = requireEmail(req.body.email);
     const password = typeof req.body.password === 'string' ? req.body.password : '';
 
-    const [rows] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
+    const [rows] = await pool.query(
+      `SELECT u.*, o.status AS org_status
+         FROM users u JOIN organisations o ON o.id = u.tenant_id
+         WHERE u.email = ?`,
+      [email]
+    );
     const user = rows[0];
     // Same message for "no such email" and "wrong password" so attackers can't
     // discover which emails are registered.
     const ok = user && (await bcrypt.compare(password, user.password_hash));
     if (!ok) throw new HttpError(401, 'Invalid email or password');
+    // Only after the password is correct do we reveal that the org is suspended.
+    if (user.org_status === 'suspended') throw new HttpError(403, 'Organisation suspended');
 
     return sendSuccess(res, { token: makeToken(user), user: publicUser(user) }, 'Logged in');
   } catch (err) {
@@ -89,7 +99,7 @@ router.post('/login', async (req, res, next) => {
 router.get('/me', authenticate, async (req, res, next) => {
   try {
     const [rows] = await pool.query(
-      'SELECT id, tenant_id, name, email, role FROM users WHERE id = ? AND tenant_id = ?',
+      'SELECT id, tenant_id, name, email, role, is_platform_admin FROM users WHERE id = ? AND tenant_id = ?',
       [req.user.id, req.user.tenantId]
     );
     return sendSuccess(res, publicUser(rows[0]));

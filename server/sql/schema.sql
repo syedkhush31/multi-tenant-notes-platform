@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS organisations (
   id         INT AUTO_INCREMENT PRIMARY KEY,
   name       VARCHAR(100) NOT NULL,
   plan       ENUM('free', 'pro') NOT NULL DEFAULT 'free',
+  -- 'suspended' organisations get 403 on every request (set by a platform admin).
+  status     ENUM('active', 'suspended') NOT NULL DEFAULT 'active',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -21,6 +23,9 @@ CREATE TABLE IF NOT EXISTS users (
   email         VARCHAR(255) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   role          ENUM('admin', 'member') NOT NULL DEFAULT 'member',
+  -- Platform (super) admin flag. NO API can set this: only seed.sql or
+  -- scripts/makePlatformAdmin.js. Signup and the Team page never touch it.
+  is_platform_admin BOOLEAN NOT NULL DEFAULT FALSE,
   created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (tenant_id) REFERENCES organisations(id) ON DELETE CASCADE,
   INDEX idx_users_tenant (tenant_id)
@@ -39,4 +44,19 @@ CREATE TABLE IF NOT EXISTS notes (
   FOREIGN KEY (tenant_id)  REFERENCES organisations(id) ON DELETE CASCADE,
   FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE,
   INDEX idx_notes_tenant (tenant_id, is_pinned, updated_at)
+);
+
+-- Every action taken by a platform admin is recorded here.
+-- organisation_id becomes NULL if the organisation is ever deleted, so the
+-- organisation name is also copied into `details` to keep history readable.
+CREATE TABLE IF NOT EXISTS audit_log (
+  id              INT AUTO_INCREMENT PRIMARY KEY,
+  admin_user_id   INT NOT NULL,
+  action          VARCHAR(50) NOT NULL,
+  organisation_id INT NULL,
+  details         VARCHAR(255) NOT NULL DEFAULT '',
+  created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (admin_user_id)   REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (organisation_id) REFERENCES organisations(id) ON DELETE SET NULL,
+  INDEX idx_audit_created (created_at)
 );

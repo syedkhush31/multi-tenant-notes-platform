@@ -24,8 +24,11 @@ async function authenticate(req, res, next) {
     }
 
     // Re-load the user so deleted users / changed roles take effect immediately.
+    // JOIN organisations to also learn whether the tenant is suspended.
     const [rows] = await pool.query(
-      'SELECT id, tenant_id, role FROM users WHERE id = ?',
+      `SELECT u.id, u.tenant_id, u.role, u.is_platform_admin, o.status AS org_status
+         FROM users u JOIN organisations o ON o.id = u.tenant_id
+         WHERE u.id = ?`,
       [payload.userId]
     );
     const user = rows[0];
@@ -34,7 +37,19 @@ async function authenticate(req, res, next) {
       return sendError(res, 401, 'Invalid or expired token');
     }
 
-    req.user = { id: user.id, tenantId: user.tenant_id, role: user.role };
+    // A platform admin suspended this whole organisation: block every request.
+    if (user.org_status === 'suspended') {
+      return sendError(res, 403, 'Organisation suspended');
+    }
+
+    // isPlatformAdmin comes from the DATABASE row, never from the JWT, so a
+    // forged or old token can't claim it.
+    req.user = {
+      id: user.id,
+      tenantId: user.tenant_id,
+      role: user.role,
+      isPlatformAdmin: user.is_platform_admin === 1,
+    };
     next();
   } catch (err) {
     next(err);
@@ -51,4 +66,12 @@ function requireRole(role) {
   };
 }
 
-module.exports = { authenticate, requireRole };
+// requirePlatformAdmin: only the product owner(s). Org admins do NOT qualify.
+function requirePlatformAdmin(req, res, next) {
+  if (!req.user.isPlatformAdmin) {
+    return sendError(res, 403, 'Platform admin access required');
+  }
+  next();
+}
+
+module.exports = { authenticate, requireRole, requirePlatformAdmin };

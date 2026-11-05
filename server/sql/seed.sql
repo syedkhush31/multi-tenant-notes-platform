@@ -1,4 +1,5 @@
--- Demo data: two organisations, each with 1 admin and 2 members.
+-- Demo data: two customer organisations (1 admin + 2 members each) plus the
+-- platform owner (super admin) in an internal "Notes Platform HQ" organisation.
 --   Acme   -> Free plan (2 of 3 notes used)
 --   Globex -> Pro plan
 -- All demo users share the password:  Password123!
@@ -10,9 +11,19 @@
 
 USE notes_platform;
 
-DELETE FROM organisations WHERE name IN ('Acme', 'Globex');
+DELETE FROM organisations WHERE name IN ('Acme', 'Globex', 'Notes Platform HQ');
 
 SET @pw = '$2b$10$QYrMnPwx1VAaGkNs74UccOwxfcMALe7vCjkn1dI.AIcJ4VsVZFyCS';
+
+-- ---------- Notes Platform HQ (internal organisation of the platform owner) ----------
+-- The platform admin still needs a home organisation (users.tenant_id is required),
+-- but it is NOT a member of Acme or Globex, and admin routes never read note content.
+-- is_platform_admin can only be set here or with scripts/makePlatformAdmin.js.
+INSERT INTO organisations (name, plan) VALUES ('Notes Platform HQ', 'pro');
+SET @hq = LAST_INSERT_ID();
+
+INSERT INTO users (tenant_id, name, email, password_hash, role, is_platform_admin) VALUES
+  (@hq, 'Platform Owner', 'owner@notesplatform.test', @pw, 'admin', TRUE);
 
 -- ---------- Acme (Free) ----------
 INSERT INTO organisations (name, plan) VALUES ('Acme', 'free');

@@ -22,6 +22,7 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/notes', require('./routes/notes'));
 app.use('/api/users', require('./routes/users'));
 app.use('/api/organisation', require('./routes/organisation'));
+app.use('/api/admin', require('./routes/admin')); // platform admin only
 
 app.use(notFound);
 app.use(errorHandler);
