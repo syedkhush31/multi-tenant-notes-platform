@@ -38,6 +38,8 @@ function publicUser(user) {
     // Read-only: the UI uses it to show the Admin page link. It can only be
     // changed in the database (seed.sql or scripts/makePlatformAdmin.js).
     isPlatformAdmin: Boolean(user.is_platform_admin),
+    // true while the user still has an admin-chosen temporary password
+    mustChangePassword: Boolean(user.must_change_password),
   };
 }
 
@@ -107,7 +109,7 @@ router.post('/login', async (req, res, next) => {
 router.get('/me', authenticate, async (req, res, next) => {
   try {
     const [rows] = await pool.query(
-      'SELECT id, tenant_id, name, email, role, is_platform_admin FROM users WHERE id = ? AND tenant_id = ?',
+      'SELECT id, tenant_id, name, email, role, is_platform_admin, must_change_password FROM users WHERE id = ? AND tenant_id = ?',
       [req.user.id, req.user.tenantId]
     );
     return sendSuccess(res, publicUser(rows[0]));
@@ -116,6 +118,35 @@ router.get('/me', authenticate, async (req, res, next) => {
   }
 });
 
+
+// POST /api/auth/change-password   body: { currentPassword, newPassword }
+// Any logged-in user (also the only thing a "must change password" user can do).
+router.post('/change-password', authenticate, async (req, res, next) => {
+  try {
+    const current = typeof req.body.currentPassword === 'string' ? req.body.currentPassword : '';
+    const newPassword = requirePassword(req.body.newPassword); // min 8 chars
+
+    const [rows] = await pool.query(
+      'SELECT password_hash FROM users WHERE id = ? AND tenant_id = ?',
+      [req.user.id, req.user.tenantId]
+    );
+    if (!(await bcrypt.compare(current, rows[0].password_hash))) {
+      throw new HttpError(400, 'Current password is incorrect');
+    }
+    if (newPassword === current) {
+      throw new HttpError(400, 'New password must be different from the current one');
+    }
+
+    const hash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+    await pool.query(
+      'UPDATE users SET password_hash = ?, must_change_password = FALSE WHERE id = ? AND tenant_id = ?',
+      [hash, req.user.id, req.user.tenantId]
+    );
+    return sendSuccess(res, null, 'Password changed');
+  } catch (err) {
+    next(err);
+  }
+});
 
 // POST /api/auth/forgot-password   body: { email }
 // Always answers 200 with the same message. Only the (hidden) side effects differ.

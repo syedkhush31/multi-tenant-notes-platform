@@ -2,7 +2,7 @@
 // On mobile it becomes a slide-in drawer opened from the top bar.
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { FiFileText, FiUsers, FiCreditCard, FiShield, FiLogOut, FiMenu, FiX } from 'react-icons/fi';
+import { FiFileText, FiUsers, FiCreditCard, FiShield, FiLock, FiLogOut, FiMenu, FiX } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function Sidebar() {
@@ -58,6 +58,7 @@ export default function Sidebar() {
           {isAdmin && <NavLink to="/team" onClick={close}><FiUsers /> Team</NavLink>}
           {user.isPlatformAdmin && <NavLink to="/admin" onClick={close}><FiShield /> Platform admin</NavLink>}
           {isAdmin && <NavLink to="/billing" onClick={close}><FiCreditCard /> Billing</NavLink>}
+          <NavLink to="/change-password" onClick={close}><FiLock /> Password</NavLink>
         </nav>
 
         <div className="sidebar-foot">

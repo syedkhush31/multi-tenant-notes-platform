@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import PasswordInput from '../components/PasswordInput.jsx';
 
 const EMPTY_FORM = { name: '', email: '', password: '', role: 'member' };
 
@@ -29,7 +30,7 @@ export default function Team() {
     try {
       await api('/users', { method: 'POST', body: form });
       setForm(EMPTY_FORM);
-      setMessage('User added. Share the temporary password with them securely.');
+      setMessage('User added. Share the temporary password with them securely. They must set their own at first login.');
       load();
     } catch (err) { setError(err.message); }
   };
@@ -56,7 +57,7 @@ export default function Team() {
             <input type="email" required autoComplete="off" value={form.email} onChange={set('email')} />
           </label>
           <label>Temporary password
-            <input type="password" required minLength={8} autoComplete="new-password"
+            <PasswordInput required minLength={8} autoComplete="new-password"
               value={form.password} onChange={set('password')} />
           </label>
           <label>Role

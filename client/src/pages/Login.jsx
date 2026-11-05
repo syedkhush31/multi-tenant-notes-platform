@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { FiFileText } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext.jsx';
+import PasswordInput from '../components/PasswordInput.jsx';
 
 export default function Login() {
   const { user, login } = useAuth();
@@ -36,7 +37,7 @@ export default function Login() {
             onChange={(e) => setForm({ ...form, email: e.target.value })} />
         </label>
         <label>Password
-          <input type="password" required autoComplete="current-password" value={form.password}
+          <PasswordInput required value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })} />
         </label>
         <button type="submit" className="btn btn-primary full" disabled={busy}>

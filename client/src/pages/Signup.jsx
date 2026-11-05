@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { FiFileText } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext.jsx';
+import PasswordInput from '../components/PasswordInput.jsx';
 
 export default function Signup() {
   const { user, signup } = useAuth();
@@ -45,7 +46,7 @@ export default function Signup() {
           <input type="email" required autoComplete="email" value={form.email} onChange={set('email')} />
         </label>
         <label>Password
-          <input type="password" required minLength={8} autoComplete="new-password"
+          <PasswordInput required minLength={8} autoComplete="new-password"
             placeholder="At least 8 characters" value={form.password} onChange={set('password')} />
         </label>
         <button type="submit" className="btn btn-primary full" disabled={busy}>

@@ -19,13 +19,16 @@ async function createOrg(label = 'Org') {
 }
 
 // Admin adds a Member to their own org and logs that member in.
-async function addMember(admin, label = 'member') {
+// Pass { forceChange: true } to keep the must_change_password flag (default: clear it,
+// so most tests can use the member right away).
+async function addMember(admin, label = 'member', { forceChange = false } = {}) {
   counter += 1;
   const email = `${label}${counter}-${Date.now()}@example.test`;
   await request(app)
     .post('/api/users')
     .set('Authorization', `Bearer ${admin.token}`)
     .send({ name: label, email, password: 'password123', role: 'member' });
+  if (!forceChange) await pool.query('UPDATE users SET must_change_password = FALSE WHERE email = ?', [email]);
   const res = await request(app).post('/api/auth/login').send({ email, password: 'password123' });
   return { token: res.body.data.token, user: res.body.data.user, email };
 }

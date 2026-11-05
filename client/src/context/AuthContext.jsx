@@ -14,6 +14,9 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => { clearToken(); setUser(null); setOrg(null); }, []);
 
+  // Re-fetch the current user (e.g. after changing the password clears mustChangePassword).
+  const refreshUser = useCallback(() => api('/auth/me').then(setUser), []);
+
   // Re-fetch plan + note usage. Pages call this after notes change.
   const refreshOrg = useCallback(
     () => api('/organisation').then(setOrg).catch(() => {}),
@@ -39,7 +42,7 @@ export function AuthProvider({ children }) {
     handleAuth(await api('/auth/signup', { method: 'POST', body: form }));
 
   return (
-    <AuthContext.Provider value={{ user, org, loading, login, signup, logout, refreshOrg }}>
+    <AuthContext.Provider value={{ user, org, loading, login, signup, logout, refreshOrg, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

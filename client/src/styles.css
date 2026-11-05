@@ -162,3 +162,9 @@ td select { width: auto; padding: 4px 8px; }
 .badge.suspended { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
 .nowrap { white-space: nowrap; }
 .right { text-align: right; }
+
+/* ---------- Password field (show/hide) ---------- */
+.password-field { position: relative; }
+.password-field input { padding-right: 38px; }
+.password-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }
+.form-panel { display: flex; flex-direction: column; gap: 14px; max-width: 420px; }

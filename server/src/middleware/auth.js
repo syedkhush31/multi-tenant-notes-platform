@@ -26,7 +26,7 @@ async function authenticate(req, res, next) {
     // Re-load the user so deleted users / changed roles take effect immediately.
     // JOIN organisations to also learn whether the tenant is suspended.
     const [rows] = await pool.query(
-      `SELECT u.id, u.tenant_id, u.role, u.is_platform_admin, o.status AS org_status
+      `SELECT u.id, u.tenant_id, u.role, u.is_platform_admin, u.must_change_password, o.status AS org_status
          FROM users u JOIN organisations o ON o.id = u.tenant_id
          WHERE u.id = ?`,
       [payload.userId]
@@ -40,6 +40,16 @@ async function authenticate(req, res, next) {
     // A platform admin suspended this whole organisation: block every request.
     if (user.org_status === 'suspended') {
       return sendError(res, 403, 'Organisation suspended');
+    }
+
+    // A user created by an admin (temporary password) must choose their own password
+    // first. Until then ONLY "who am I" and "change password" work; everything else is 403.
+    const path = req.originalUrl.split('?')[0];
+    const allowedWhileForced = path === '/api/auth/me' || path === '/api/auth/change-password';
+    if (user.must_change_password && !allowedWhileForced) {
+      return sendError(res, 403, 'You must change your password before continuing', {
+        code: 'PASSWORD_CHANGE_REQUIRED',
+      });
     }
 
     // isPlatformAdmin comes from the DATABASE row, never from the JWT, so a

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FiFileText } from 'react-icons/fi';
 import { api } from '../api/api.js';
+import PasswordInput from '../components/PasswordInput.jsx';
 
 export default function ResetPassword() {
   const [params] = useSearchParams();
@@ -51,11 +52,11 @@ export default function ResetPassword() {
               </div>
             )}
             <label>New password
-              <input type="password" required minLength={8} autoComplete="new-password"
+              <PasswordInput required minLength={8} autoComplete="new-password"
                 placeholder="At least 8 characters" value={password} onChange={(e) => setPassword(e.target.value)} />
             </label>
             <label>Confirm new password
-              <input type="password" required minLength={8} autoComplete="new-password"
+              <PasswordInput required minLength={8} autoComplete="new-password"
                 value={confirm} onChange={(e) => setConfirm(e.target.value)} />
             </label>
             <button type="submit" className="btn btn-primary full" disabled={busy}>

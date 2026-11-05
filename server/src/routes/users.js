@@ -36,7 +36,8 @@ router.post('/', async (req, res, next) => {
     const hash = await bcrypt.hash(password, 10);
     // tenant_id comes from the admin's token, so they can only add to their own org.
     const [result] = await pool.query(
-      'INSERT INTO users (tenant_id, name, email, password_hash, role) VALUES (?, ?, ?, ?, ?)',
+      // must_change_password = TRUE: the temporary password only works to set a real one.
+      'INSERT INTO users (tenant_id, name, email, password_hash, role, must_change_password) VALUES (?, ?, ?, ?, ?, TRUE)',
       [req.user.tenantId, name, email, hash, role]
     );
     return sendSuccess(res, { id: result.insertId, name, email, role }, 'User added', 201);
