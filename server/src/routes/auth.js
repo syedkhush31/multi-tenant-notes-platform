@@ -2,13 +2,21 @@
 const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const pool = require('../config/db');
 const { authenticate } = require('../middleware/auth');
 const { sendSuccess, HttpError } = require('../utils/response');
 const { requireString, requireEmail, requirePassword } = require('../utils/validate');
+const mailer = require('../utils/mailer');
 
 const router = express.Router();
 const SALT_ROUNDS = 10; // bcrypt cost: higher = slower to brute force
+
+// ----- Password reset helpers -----
+const RESET_MINUTES = 30;
+// ALWAYS the same answer, whether or not the email exists (no email enumeration).
+const FORGOT_MESSAGE = 'If an account exists, a reset link has been sent';
+const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
 
 // Creates a signed token. It holds ids only, never the password.
 function makeToken(user) {
@@ -105,6 +113,110 @@ router.get('/me', authenticate, async (req, res, next) => {
     return sendSuccess(res, publicUser(rows[0]));
   } catch (err) {
     next(err);
+  }
+});
+
+
+// POST /api/auth/forgot-password   body: { email }
+// Always answers 200 with the same message. Only the (hidden) side effects differ.
+router.post('/forgot-password', async (req, res, next) => {
+  try {
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const [rows] = await pool.query(
+      `SELECT u.id, u.email, o.status AS org_status
+         FROM users u JOIN organisations o ON o.id = u.tenant_id
+         WHERE u.email = ?`,
+      [email]
+    );
+    const user = rows[0];
+
+    // Suspended organisations can't reset passwords (and we don't say so).
+    if (user && user.org_status === 'active') {
+      // The random token is what we email. We store ONLY its hash.
+      const token = crypto.randomBytes(32).toString('hex');
+      const conn = await pool.getConnection();
+      try {
+        await conn.beginTransaction();
+        // A new link invalidates any older, still-unused links of this user.
+        await conn.query(
+          'UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL',
+          [user.id]
+        );
+        await conn.query(
+          `INSERT INTO password_resets (user_id, token_hash, expires_at)
+           VALUES (?, ?, DATE_ADD(NOW(), INTERVAL ${RESET_MINUTES} MINUTE))`,
+          [user.id, sha256(token)]
+        );
+        await conn.commit();
+      } catch (err) {
+        await conn.rollback();
+        throw err;
+      } finally {
+        conn.release();
+      }
+
+      const link = `${process.env.CLIENT_URL || 'http://localhost:5173'}/reset-password?token=${token}`;
+      try {
+        await mailer.sendMail({
+          to: user.email,
+          subject: 'Reset your password',
+          text: `Use this link to choose a new password (valid for ${RESET_MINUTES} minutes):
+
+${link}
+
+If you didn't ask for this, ignore this email.`,
+        });
+      } catch (err) {
+        // Never let a mail failure change the response (that would reveal the account exists).
+        console.error('Could not send reset email:', err.message);
+      }
+    }
+    return sendSuccess(res, null, FORGOT_MESSAGE);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/auth/reset-password   body: { token, password }
+router.post('/reset-password', async (req, res, next) => {
+  const conn = await pool.getConnection();
+  try {
+    const password = requirePassword(req.body.password);
+    const token = typeof req.body.token === 'string' ? req.body.token : '';
+    const INVALID = 'This reset link is invalid or has expired';
+
+    await conn.beginTransaction();
+    // FOR UPDATE locks the row, so two simultaneous requests can't both use one link.
+    const [rows] = await conn.query(
+      `SELECT pr.id, pr.user_id, o.status AS org_status
+         FROM password_resets pr
+         JOIN users u ON u.id = pr.user_id
+         JOIN organisations o ON o.id = u.tenant_id
+         WHERE pr.token_hash = ? AND pr.used_at IS NULL AND pr.expires_at > NOW()
+         FOR UPDATE`,
+      [sha256(token)]
+    );
+    // Same message for wrong, expired and already-used links.
+    if (rows.length === 0) throw new HttpError(400, INVALID);
+    if (rows[0].org_status === 'suspended') throw new HttpError(403, 'Organisation suspended');
+
+    const hash = await bcrypt.hash(password, SALT_ROUNDS);
+    await conn.query(
+      'UPDATE users SET password_hash = ?, must_change_password = FALSE WHERE id = ?',
+      [hash, rows[0].user_id]
+    );
+    // Single use: burn this link and any other open links of the user.
+    await conn.query(
+      'UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL',
+      [rows[0].user_id]
+    );
+    await conn.commit();
+    return sendSuccess(res, null, 'Password updated. You can now log in.');
+  } catch (err) {
+    await conn.rollback();
+    next(err);
+  } finally {
+    conn.release();
   }
 });
 

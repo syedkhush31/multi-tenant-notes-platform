@@ -10,6 +10,8 @@ import Notes from './pages/Notes.jsx';
 import Team from './pages/Team.jsx';
 import Billing from './pages/Billing.jsx';
 import Admin from './pages/Admin.jsx';
+import ForgotPassword from './pages/ForgotPassword.jsx';
+import ResetPassword from './pages/ResetPassword.jsx';
 
 function ProtectedRoute({ children, adminOnly, platformAdminOnly }) {
   const { user, loading } = useAuth();
@@ -31,6 +33,8 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/" element={<ProtectedRoute><Notes /></ProtectedRoute>} />
       <Route path="/team" element={<ProtectedRoute adminOnly><Team /></ProtectedRoute>} />
       <Route path="/billing" element={<ProtectedRoute adminOnly><Billing /></ProtectedRoute>} />

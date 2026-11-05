@@ -42,6 +42,7 @@ export default function Login() {
         <button type="submit" className="btn btn-primary full" disabled={busy}>
           {busy ? 'Logging in...' : 'Log in'}
         </button>
+        <p className="muted center"><Link to="/forgot-password">Forgot password?</Link></p>
         <p className="muted center">New here? <Link to="/signup">Create an organisation</Link></p>
       </form>
     </div>

@@ -26,6 +26,9 @@ CREATE TABLE IF NOT EXISTS users (
   -- Platform (super) admin flag. NO API can set this: only seed.sql or
   -- scripts/makePlatformAdmin.js. Signup and the Team page never touch it.
   is_platform_admin BOOLEAN NOT NULL DEFAULT FALSE,
+  -- TRUE for users created by an admin with a temporary password: they must set
+  -- their own password before they can use anything else.
+  must_change_password BOOLEAN NOT NULL DEFAULT FALSE,
   created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (tenant_id) REFERENCES organisations(id) ON DELETE CASCADE,
   INDEX idx_users_tenant (tenant_id)
@@ -59,4 +62,18 @@ CREATE TABLE IF NOT EXISTS audit_log (
   FOREIGN KEY (admin_user_id)   REFERENCES users(id) ON DELETE CASCADE,
   FOREIGN KEY (organisation_id) REFERENCES organisations(id) ON DELETE SET NULL,
   INDEX idx_audit_created (created_at)
+);
+
+-- Password reset tokens. We store only the SHA-256 HASH of the token that is
+-- emailed, so a database leak can't be used to reset anyone's password.
+CREATE TABLE IF NOT EXISTS password_resets (
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  user_id    INT NOT NULL,
+  token_hash CHAR(64) NOT NULL,
+  expires_at DATETIME NOT NULL,
+  used_at    DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  UNIQUE INDEX idx_reset_token (token_hash),
+  INDEX idx_reset_user (user_id)
 );
