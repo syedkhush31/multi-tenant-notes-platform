@@ -3,11 +3,13 @@
 // is deliberately NO way to see anyone's notes here) and the audit log.
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/api.js';
+import { useAuth } from '../context/AuthContext.jsx';
 
 const fmt = (d) => new Date(d).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const fmtDate = (d) => new Date(d).toLocaleDateString(undefined, { dateStyle: 'medium' });
 
 export default function Admin() {
+  const { user } = useAuth();
   const [stats, setStats] = useState(null);
   const [orgs, setOrgs] = useState([]);
   const [log, setLog] = useState([]);
@@ -91,9 +93,14 @@ export default function Admin() {
                 <td><span className={`badge ${o.status === 'suspended' ? 'suspended' : ''}`}>{o.status === 'suspended' ? 'Suspended' : 'Active'}</span></td>
                 <td className="nowrap">{fmtDate(o.created_at)}</td>
                 <td className="right">
-                  <button className="btn btn-sm" onClick={() => toggleSuspend(o)}>
-                    {o.status === 'suspended' ? 'Unsuspend' : 'Suspend'}
-                  </button>
+                  {/* The platform admin's own organisation can't be suspended (the backend refuses it too). */}
+                  {o.id === user.tenantId ? (
+                    <span className="muted small">Your organisation</span>
+                  ) : (
+                    <button className="btn btn-sm" onClick={() => toggleSuspend(o)}>
+                      {o.status === 'suspended' ? 'Unsuspend' : 'Suspend'}
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}
