@@ -49,10 +49,15 @@ export default function Team() {
       <section className="panel">
         <h2>Add a user</h2>
         <form className="inline-form" onSubmit={add}>
-          <label>Name<input required value={form.name} onChange={set('name')} /></label>
-          <label>Email<input type="email" required value={form.email} onChange={set('email')} /></label>
+          {/* autoComplete stops the browser from filling in the logged-in admin's own
+              saved email/password into this "add a new user" form. */}
+          <label>Name<input required autoComplete="off" value={form.name} onChange={set('name')} /></label>
+          <label>Email
+            <input type="email" required autoComplete="off" value={form.email} onChange={set('email')} />
+          </label>
           <label>Temporary password
-            <input type="password" required minLength={8} value={form.password} onChange={set('password')} />
+            <input type="password" required minLength={8} autoComplete="new-password"
+              value={form.password} onChange={set('password')} />
           </label>
           <label>Role
             <select value={form.role} onChange={set('role')}>
