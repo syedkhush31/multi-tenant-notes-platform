@@ -8,7 +8,9 @@
 organisations (id, name, plan[free|pro], status[active|suspended])
    1 ── * users  (id, tenant_id, email, password_hash, role[admin|member], is_platform_admin)
    1 ── * notes  (id, tenant_id, created_by -> users.id, title, content, is_pinned)
+users (... must_change_password)
 users 1 ── * audit_log (admin_user_id, action, organisation_id NULL, details, created_at)
+users 1 ── * password_resets (user_id, token_hash CHAR(64) UNIQUE, expires_at, used_at)
 ```
 
 ## Request flow
@@ -54,3 +56,13 @@ Browser --Bearer JWT--> Express
 - *Why is the JWT not enough on its own?* Tokens can't be revoked before expiry, so I re-check the user and organisation in the DB.
 - *How does search avoid injection?* Parameterised `LIKE ?`, with `%`/`_` escaped.
 - *How would you scale?* Index on `(tenant_id, ...)`, read replicas, pagination, FULLTEXT search.
+- *How does password reset work, and why is it safe?* The server emails a random 32-byte token but stores only its SHA-256 hash, so a database leak can't reset accounts. The link expires in 30 minutes, works once (row locked in a transaction), and a newer link cancels older ones. The forgot-password endpoint gives the same answer for every email, so you can't discover who has an account.
+- *Why hash a reset token with SHA-256 and not bcrypt?* The token is 256 bits of randomness, not a human-chosen password, so it can't be guessed or dictionary-attacked; a fast hash is enough and lets us look the row up by hash directly. bcrypt is for low-entropy passwords.
+- *How do you stop email enumeration?* Same status code and message for existing, unknown, malformed and suspended accounts, errors from the mailer are swallowed, and the endpoint is rate-limited. (Remaining gap: tiny timing differences.)
+- *Why force admin-created users to change their password?* The admin chose and knows the temporary password. `authenticate` returns 403 for everything except "who am I" and "change password" until it is changed, so the temporary password is useless for anything else. The check lives in the one middleware every route uses, so no route can forget it.
+- *How would you send real emails?* All mail goes through `sendMail()` in one module. Install Nodemailer and set `SMTP_*` variables; nothing else changes. In development it prints the link to the server console.
+- *What happens to open sessions after a password reset?* They keep working until the JWT expires, because JWTs are stateless. To fix it I would add a `token_version` column to users, put it in the JWT, and compare on every request.
+- *What does your CI do?* GitHub Actions starts a MySQL 8 service, installs dependencies, runs ESLint, the full Jest suite against a real database and a production build of the client on every push and pull request. The badge in the README shows the result.
+- *How did you do dark mode?* Every colour is a CSS variable defined under `data-theme="light|dark"` on `<html>`. The default follows the system setting, the toggle saves the choice in `localStorage`, and a tiny inline script in `index.html` applies it before React loads so there is no flash. The sidebar uses its own always-dark variables.
+- *What accessibility choices did you make?* Text on the emerald accent is dark green because white fails contrast; focus rings are visible; icon buttons have `aria-label`s; modals close with Esc; skeleton loaders respect `prefers-reduced-motion`; the layout works from 390 px wide.
+- *Why is the Free-plan check in a transaction?* To stop two simultaneous requests both passing the "under 3 notes" check; the organisation row is locked with `FOR UPDATE`.

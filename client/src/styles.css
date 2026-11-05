@@ -330,3 +330,6 @@ td select { padding: 4px 8px; }
 .plan ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; flex: 1; }
 .plan li { display: flex; align-items: center; gap: 8px; }
 .plan li svg { color: var(--accent-text); }
+
+/* Gap between the search box and an error banner below it. */
+.search + .alert { margin-top: 16px; }

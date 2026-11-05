@@ -28,6 +28,23 @@ The product owner needs to run the business (see all organisations, change plans
 - **Suspension:** a platform admin can suspend an organisation. `authenticate` (the single choke point every protected route passes) JOINs `organisations` and returns **403 "Organisation suspended"** for every user of that organisation, including users who already hold a valid token. Login also refuses, but only after the password is verified, so it can't be used to probe which emails exist. The platform admin cannot suspend their own organisation (prevents locking themselves out).
 - **Audit log:** every successful platform-admin action (plan change, suspend, unsuspend) is inserted into `audit_log` (admin, action, organisation, details, timestamp) **in the same transaction** as the change, so a change can't happen without a record. Rejected requests (bad input, unknown organisation) are not logged. The log is shown on the Admin page. If an organisation is deleted the row stays (`ON DELETE SET NULL`) and the organisation name is kept in `details`.
 
+## Passwords, password reset and forced password change
+
+**Forgot / reset password** (`routes/auth.js`, `utils/mailer.js`):
+- **No email enumeration.** `POST /api/auth/forgot-password` returns the *same* status and message ("If an account exists, a reset link has been sent") for an existing email, an unknown email, a malformed email and a suspended organisation. A failure to send the email is swallowed for the same reason. It is also rate-limited (5 requests / 15 min per IP). Known limitation: the real-account branch does slightly more work, so a very precise timing attack could still tell them apart.
+- **Tokens are random and stored hashed.** The link contains 32 bytes from `crypto.randomBytes`. The database stores only its **SHA-256 hash** (`password_resets.token_hash`, unique), so a database leak cannot be used to reset anyone's password. A test checks the stored value is the hash and that the plain token appears nowhere in the table.
+- **Expiry:** 30 minutes, compared with the database clock (`expires_at > NOW()`).
+- **Single use:** the row is locked (`SELECT ... FOR UPDATE`) and marked `used_at` in the same transaction that changes the password, so two simultaneous requests with one link cannot both succeed (tested: exactly one wins). All other open links of that user are burned too, and requesting a new link invalidates the older ones.
+- **One error message** for a wrong, expired or already-used link ("This reset link is invalid or has expired"), so an attacker learns nothing about which case it was.
+- **Suspended organisations** cannot request or use a reset (403 "Organisation suspended" on the reset step).
+- **Mailer module:** by default the "email" is printed to the server console (development). Setting `SMTP_HOST` switches to Nodemailer with no other code change.
+- Limitation: JWTs are stateless, so a session that was already open keeps working until its token expires even after a password reset. A production system would add a token version or revoke list.
+
+**Forced password change:** users created by an admin on the Team page get `must_change_password = TRUE` and a temporary password the admin knows. `authenticate` (the single choke point) answers **403 "You must change your password before continuing"** (`data.code = PASSWORD_CHANGE_REQUIRED`) to every request except `GET /api/auth/me` and `POST /api/auth/change-password`; the UI redirects them to "Set a new password". Changing it clears the flag. Resetting a password also clears it.
+
+**Change password:** needs the current password (wrong gives 400), a new password of at least 8 characters that differs from the old one; always stored with bcrypt; only ever changes the caller's own account (the id comes from the token).
+
+**Rate limiting:** login/signup 50 per 15 minutes per IP, forgot-password 5, reset-password 10. When hit, the API answers 429 with the normal `{ success, message, data }` body and the message "Too many attempts. Try again in 15 minutes.", which the login page shows.
 ## Other protections
 | Risk | Defence |
 |---|---|
@@ -42,15 +59,24 @@ The product owner needs to run the business (see all organisations, change plans
 | Removing the last admin | Role change locks admin rows and refuses to demote the last admin |
 | XSS | React escapes text; helmet sets safe headers |
 | Autofill leaking credentials into "add user" form | `autoComplete="off"` / `"new-password"` on that form |
+| Temporary passwords staying in use | `must_change_password` enforced in `authenticate`; reset also clears it |
+| Reset-link theft from a database leak | Only SHA-256 hashes stored; 30 min expiry; single use |
+| Email enumeration | Identical response for known, unknown, malformed and suspended accounts |
+| Regressions | CI runs lint, all tests (MySQL 8) and a client build on every push |
 
 ## What the tests prove
 `server/tests/tenantIsolation.test.js`: a user of org B gets **404** and the database stays unchanged when trying to read, edit, delete or pin org A's note, list or search for its content, or change org A's user roles; forged `tenant_id` values are ignored; wrongly-signed, tenant-mismatched, garbage and `alg: none` tokens are rejected.
 `server/tests/notePermissions.test.js`: members get 403 on others' notes (edit, pin, delete) and the data is unchanged; authors and org admins succeed; other organisations still get 404.
 `server/tests/platformAdmin.test.js`: org admins/members get 403 and anonymous users 401 on every `/api/admin` route; the flag can't be set through signup or user APIs; admin responses contain no note content; suspension blocks every request for that organisation and nobody else; actions are audited.
 
+`server/tests/passwordReset.test.js`: identical response for existing, unknown and malformed emails; no email for unknown or suspended accounts; token stored only as a SHA-256 hash; works once; a newer link invalidates the older; expired and wrong tokens rejected; the old password stops working; concurrent use of one link lets exactly one request win.
+`server/tests/passwordChange.test.js`: admin-created users are forced to change their password and every other endpoint returns 403 until they do; wrong current password gives 400; rate-limit responses use the JSON envelope.
+
 ## Known limitations / future work
 - Isolation relies on every query including `tenant_id` (enforced by convention, review and tests). A stronger option is a query helper or database row-level policies.
 - Admins set a temporary password; a real product would send invite links by email.
 - Single long-lived JWT in localStorage; production would use short-lived tokens + refresh tokens (httpOnly cookies).
 - Upgrade is simulated; no payment provider.
+- Sessions are not revoked on password reset or change (stateless JWT).
+- Reset emails are printed to the console unless SMTP is configured.
 - The platform admin is a single powerful account: production should add 2FA and alerting on audit-log events.
