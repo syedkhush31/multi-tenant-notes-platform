@@ -62,7 +62,7 @@ The product owner needs to run the business (see all organisations, change plans
 | Temporary passwords staying in use | `must_change_password` enforced in `authenticate`; reset also clears it |
 | Reset-link theft from a database leak | Only SHA-256 hashes stored; 30 min expiry; single use |
 | Email enumeration | Identical response for known, unknown, malformed and suspended accounts |
-| Regressions | CI runs lint, all tests (MySQL 8) and a client build on every push |
+| Regressions | CI runs lint, all tests (PostgreSQL) and a client build on every push |
 
 ## What the tests prove
 `server/tests/tenantIsolation.test.js`: a user of org B gets **404** and the database stays unchanged when trying to read, edit, delete or pin org A's note, list or search for its content, or change org A's user roles; forged `tenant_id` values are ignored; wrongly-signed, tenant-mismatched, garbage and `alg: none` tokens are rejected.

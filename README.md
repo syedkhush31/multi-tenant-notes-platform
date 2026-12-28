@@ -5,7 +5,9 @@
 A mini Notion/Slack-style workspace where each **organisation (tenant)** has its own private notes, users and plan.
 The focus of the project is **security: tenant isolation is enforced in the backend on every query**, and automated tests prove it.
 
-**Stack:** React + Vite · Node.js + Express · MySQL (`mysql2`, no ORM) · JWT + bcrypt · Jest + Supertest · ESLint · GitHub Actions. Plain JavaScript.
+**Live demo:** https://multi-tenant-notes-platform.vercel.app (log in with a demo user below). Hosted on Vercel with a Neon PostgreSQL database (`vercel.json` and `api/index.js`).
+
+**Stack:** React + Vite · Node.js + Express · PostgreSQL (`pg`, no ORM) · JWT + bcrypt · Jest + Supertest · ESLint · GitHub Actions. Plain JavaScript.
 
 ## Features
 - **Organisations as tenants.** Sign up creates an organisation and makes you its admin. Every query is filtered by the `tenant_id` from your verified token.
@@ -47,11 +49,12 @@ The Free-plan limit (a 4th note is refused, with an Upgrade link):
 ![Free plan limit](screenshots/dark-note-limit.png)
 
 ## Setup
-Requires Node 18+ and MySQL 8.
+Requires Node 18+ and PostgreSQL 14+.
 
 ```bash
 # 1. Database
-mysql -u root -p < server/sql/schema.sql
+createdb -U postgres notes_platform
+psql -U postgres -d notes_platform -f server/sql/schema.sql
 
 # 2. Backend
 cd server
@@ -65,13 +68,6 @@ npm install
 npm run dev                 # http://localhost:5173
 ```
 
-### Upgrading an existing database
-If you created the database before a feature was added, run the migrations you are missing once (no data is lost):
-```bash
-mysql -u root -p notes_platform < server/sql/migrations/002_platform_admin.sql   # platform admin, suspension, audit log
-mysql -u root -p notes_platform < server/sql/migrations/003_password_reset.sql   # password reset + forced password change
-```
-
 ### Making someone a platform admin
 ```bash
 cd server
@@ -81,9 +77,9 @@ node scripts/makePlatformAdmin.js someone@example.com
 ## Demo data (optional)
 Load sample organisations (safe to re-run; it only resets the demo organisations):
 ```bash
-mysql -u root -p < server/sql/seed.sql
+psql -U postgres -d notes_platform -f server/sql/seed.sql
 ```
-All demo users share the password **`Password123!`**.
+All demo users share the password **`Password123!`** (on the live demo, the platform admin has a private password).
 
 | Organisation | Plan | Role | Email |
 |---|---|---|---|
@@ -108,7 +104,7 @@ To send real email later: `cd server && npm install nodemailer`, then set `SMTP_
 New users added on the **Team** page get a temporary password and must choose their own at first login.
 
 ## Run the tests and lint
-The tests create (and drop) a separate database called `notes_platform_test`, so your real data is never touched. GitHub Actions runs the same checks (lint, tests against MySQL 8, client build) on every push and pull request.
+The tests create (and drop) a separate database called `notes_platform_test`, so your real data is never touched. GitHub Actions runs the same checks (lint, tests against PostgreSQL, client build) on every push and pull request.
 ```bash
 cd server
 npm test

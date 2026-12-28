@@ -175,7 +175,7 @@ router.post('/forgot-password', async (req, res, next) => {
         );
         await conn.query(
           `INSERT INTO password_resets (user_id, token_hash, expires_at)
-           VALUES (?, ?, DATE_ADD(NOW(), INTERVAL ${RESET_MINUTES} MINUTE))`,
+           VALUES (?, ?, NOW() + INTERVAL '${RESET_MINUTES} minutes')`,
           [user.id, sha256(token)]
         );
         await conn.commit();

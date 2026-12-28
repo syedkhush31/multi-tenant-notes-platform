@@ -1,21 +1,27 @@
 // Runs once before all tests: (re)creates the empty test database from schema.sql.
 const fs = require('fs');
 const path = require('path');
-const mysql = require('mysql2/promise');
+const { Client } = require('pg');
 
 module.exports = async () => {
   require('../src/config/env');
-  const conn = await mysql.createConnection({
-    host: process.env.DB_HOST || 'localhost',
-    user: process.env.DB_USER || 'root',
-    password: process.env.DB_PASSWORD || '',
-    multipleStatements: true,
-  });
-  // Reuse the real schema, but swap the database name for the test one.
-  const schema = fs
-    .readFileSync(path.join(__dirname, '../sql/schema.sql'), 'utf8')
-    .replace(/notes_platform/g, 'notes_platform_test');
-  await conn.query('DROP DATABASE IF EXISTS notes_platform_test');
-  await conn.query(schema);
-  await conn.end();
+  const connect = async (database) => {
+    const client = new Client({
+      host: process.env.DB_HOST || 'localhost',
+      port: Number(process.env.DB_PORT) || 5432,
+      user: process.env.DB_USER || 'postgres',
+      password: process.env.DB_PASSWORD || '',
+      database,
+    });
+    await client.connect();
+    return client;
+  };
+  const server = await connect('postgres');
+  await server.query('DROP DATABASE IF EXISTS notes_platform_test');
+  await server.query('CREATE DATABASE notes_platform_test');
+  await server.end();
+
+  const testDb = await connect('notes_platform_test');
+  await testDb.query(fs.readFileSync(path.join(__dirname, '../sql/schema.sql'), 'utf8'));
+  await testDb.end();
 };

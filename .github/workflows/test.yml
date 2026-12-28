@@ -1,4 +1,4 @@
-# Runs lint, the server tests (against a real MySQL 8) and a client build
+# Runs lint, the server tests (against a real PostgreSQL) and a client build
 # on every push and pull request.
 name: Tests
 
@@ -11,15 +11,15 @@ jobs:
     runs-on: ubuntu-latest
 
     services:
-      mysql:
-        image: mysql:8.0
+      postgres:
+        image: postgres:17
         env:
-          MYSQL_ROOT_PASSWORD: root
+          POSTGRES_PASSWORD: postgres
         ports:
-          - 3306:3306
-        # Wait until MySQL accepts connections before the tests start.
+          - 5432:5432
+        # Wait until PostgreSQL accepts connections before the tests start.
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-cmd="pg_isready -U postgres"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=20
@@ -28,8 +28,8 @@ jobs:
       # The tests read these from the environment (there is no .env file in CI).
       # tests/globalSetup.js creates the notes_platform_test database itself.
       DB_HOST: 127.0.0.1
-      DB_USER: root
-      DB_PASSWORD: root
+      DB_USER: postgres
+      DB_PASSWORD: postgres
       JWT_SECRET: ci-test-secret-not-used-anywhere-else
 
     steps:

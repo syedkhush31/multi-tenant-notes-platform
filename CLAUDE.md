@@ -5,7 +5,7 @@ A multi-tenant SaaS notes app (mini Notion/Slack-style workspace). Portfolio pro
 ## Stack
 - Client: React + Vite (`client/`), plain JavaScript
 - Server: Node.js + Express (`server/`), plain JavaScript
-- Database: MySQL via `mysql2` promise pool. No ORM.
+- Database: PostgreSQL via `pg` (`server/src/config/postgres.js`). No ORM.
 - Auth: JWT + bcrypt
 - No TypeScript anywhere.
 

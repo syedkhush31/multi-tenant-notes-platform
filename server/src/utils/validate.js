@@ -32,7 +32,7 @@ function requirePassword(value) {
 // Parses a route id like "12"; anything else gives 404 (same as "not found").
 function parseId(value) {
   const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0) throw new HttpError(404, 'Not found');
+  if (!Number.isSafeInteger(id) || id <= 0) throw new HttpError(404, 'Not found');
   return id;
 }
 

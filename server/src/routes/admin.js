@@ -49,9 +49,9 @@ router.get('/stats', async (req, res, next) => {
   try {
     const [[orgs]] = await pool.query(
       `SELECT COUNT(*) AS total,
-              COALESCE(SUM(plan = 'free'), 0) AS free,
-              COALESCE(SUM(plan = 'pro'), 0) AS pro,
-              COALESCE(SUM(status = 'suspended'), 0) AS suspended
+              COUNT(*) FILTER (WHERE plan = 'free') AS free,
+              COUNT(*) FILTER (WHERE plan = 'pro') AS pro,
+              COUNT(*) FILTER (WHERE status = 'suspended') AS suspended
          FROM organisations`
     );
     const [[users]] = await pool.query('SELECT COUNT(*) AS total FROM users');

@@ -61,7 +61,7 @@ describe('forgot-password', () => {
     const org = await createOrg('Expiry');
     await forgot(org.email);
     const [[row]] = await pool.query(
-      'SELECT TIMESTAMPDIFF(MINUTE, NOW(), expires_at) AS minutes FROM password_resets WHERE user_id = ?',
+      'SELECT ROUND(EXTRACT(EPOCH FROM expires_at - NOW()) / 60)::int AS minutes FROM password_resets WHERE user_id = ?',
       [org.user.id]
     );
     expect(row.minutes).toBeGreaterThanOrEqual(29);
@@ -129,7 +129,7 @@ describe('reset-password', () => {
     const org = await createOrg('Expired');
     await forgot(org.email);
     const token = lastToken();
-    await pool.query('UPDATE password_resets SET expires_at = NOW() - INTERVAL 1 MINUTE WHERE user_id = ?', [org.user.id]);
+    await pool.query("UPDATE password_resets SET expires_at = NOW() - INTERVAL '1 minute' WHERE user_id = ?", [org.user.id]);
     const res = await reset(token, 'whatever-pass-1');
     expect(res.status).toBe(400);
     expect(res.body.message).toBe('This reset link is invalid or has expired');
