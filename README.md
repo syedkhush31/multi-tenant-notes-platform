@@ -5,7 +5,7 @@
 A mini Notion/Slack-style workspace where each **organisation (tenant)** has its own private notes, users and plan.
 The focus of the project is **security: tenant isolation is enforced in the backend on every query**, and automated tests prove it.
 
-**Live demo:** https://multi-tenant-notes-platform.vercel.app (log in with a demo user below). Hosted on Vercel with a Neon PostgreSQL database (`vercel.json` and `api/index.js`).
+**Live demo:** https://multi-tenant-notes-platform.vercel.app (choose **Open the demo workspace** on the login page, or create your own organisation). Hosted on Vercel with a Neon PostgreSQL database (`vercel.json` and `api/index.js`).
 
 **Stack:** React + Vite · Node.js + Express · PostgreSQL (`pg`, no ORM) · JWT + bcrypt · Jest + Supertest · ESLint · GitHub Actions. Plain JavaScript.
 
@@ -38,7 +38,7 @@ The focus of the project is **security: tenant isolation is enforced in the back
 | Dark | Light |
 |---|---|
 | ![Login (dark)](screenshots/dark-login.png) | ![Login (light)](screenshots/light-login.png) |
-| ![Notes, Free plan 2 of 3 used (dark)](screenshots/dark-notes.png) | ![Notes, Free plan 2 of 3 used (light)](screenshots/light-notes.png) |
+| ![Notes (dark)](screenshots/dark-notes.png) | ![Notes (light)](screenshots/light-notes.png) |
 | ![Team (dark)](screenshots/dark-team.png) | ![Team (light)](screenshots/light-team.png) |
 | ![Billing (dark)](screenshots/dark-billing.png) | ![Billing (light)](screenshots/light-billing.png) |
 | ![Platform admin (dark)](screenshots/dark-platform-admin.png) | ![Platform admin (light)](screenshots/light-platform-admin.png) |
@@ -84,18 +84,20 @@ All demo users share the password **`Password123!`** (on the live demo, the plat
 | Organisation | Plan | Role | Email |
 |---|---|---|---|
 | Notes Platform HQ | Pro | **Platform admin** | owner@notesplatform.test |
-| Acme | Free (2 of 3 notes used) | Org admin | alice@acme.test |
-| Acme | Free | Member | bob@acme.test |
-| Acme | Free | Member | carol@acme.test |
-| Globex | Pro | Org admin | grace@globex.test |
-| Globex | Pro | Member | henry@globex.test |
-| Globex | Pro | Member | irene@globex.test |
+| Juniper Studio (15 notes) | Pro | Org admin | sara@juniper.test |
+| Juniper Studio | Pro | Member | omar@juniper.test |
+| Juniper Studio | Pro | Member | lina@juniper.test |
+| Juniper Studio | Pro | Member | daniel@juniper.test |
+| Oakline Books | Free (2 of 3 notes used) | Org admin | nadia@oakline.test |
+| Oakline Books | Free | Member | tom@oakline.test |
 
-Try Alice and Grace in two browsers (each sees only their own organisation), Bob (can only change his own notes) and the owner (Platform admin page).
+Try Sara and Nadia in two browsers (each sees only their own organisation), Omar (can only change his own notes) and the owner (Platform admin page).
+
+To show the one-click demo button on your own copy, build the client with `VITE_DEMO_EMAIL` and `VITE_DEMO_PASSWORD`, and give the server the same `VITE_DEMO_EMAIL` so that account's password cannot be changed.
 
 ## Testing password reset (no email service needed)
 In development the "email" is printed in the **server terminal**:
-1. Open `http://localhost:5173/forgot-password`, enter `alice@acme.test` and submit. The page always says "If an account exists, a reset link has been sent".
+1. Open `http://localhost:5173/forgot-password`, enter `sara@juniper.test` and submit. The page always says "If an account exists, a reset link has been sent".
 2. Look at the terminal running `npm run dev` in `server/`. You will see a block starting with `----- EMAIL (development: printed instead of sent) -----` containing a link like `http://localhost:5173/reset-password?token=...`.
 3. Open that link and choose a new password. The link works once and expires after 30 minutes.
 

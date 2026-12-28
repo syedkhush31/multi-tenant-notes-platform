@@ -4,6 +4,9 @@ import { useAuth } from '../context/AuthContext.jsx';
 import AuthLayout from '../components/AuthLayout.jsx';
 import PasswordInput from '../components/PasswordInput.jsx';
 
+// Set only on the public demo site; without them the demo button is not shown.
+const DEMO = { email: import.meta.env.VITE_DEMO_EMAIL, password: import.meta.env.VITE_DEMO_PASSWORD };
+
 export default function Login() {
   const { user, login } = useAuth();
   const [form, setForm] = useState({ email: '', password: '' });
@@ -13,12 +16,11 @@ export default function Login() {
   // Already signed in (or just logged in): platform admins go to their Admin page.
   if (user) return <Navigate to={user.isPlatformAdmin ? '/admin' : '/'} replace />;
 
-  const submit = async (e) => {
-    e.preventDefault();
+  const signIn = async ({ email, password }) => {
     setError('');
     setBusy(true);
     try {
-      await login(form.email, form.password); // the redirect above happens once user is set
+      await login(email, password); // the redirect above happens once user is set
     } catch (err) {
       setError(err.message); // includes "Too many attempts. Try again in 15 minutes."
     } finally {
@@ -28,7 +30,7 @@ export default function Login() {
 
   return (
     <AuthLayout>
-      <form className="auth-form" onSubmit={submit}>
+      <form className="auth-form" onSubmit={(e) => { e.preventDefault(); signIn(form); }}>
         <div>
           <h1>Log in</h1>
           <p className="muted">Welcome back. Enter your details to continue.</p>
@@ -47,6 +49,12 @@ export default function Login() {
         </button>
         <p className="muted center"><Link to="/forgot-password">Forgot password?</Link></p>
         <p className="muted center">New here? <Link to="/signup">Create an organisation</Link></p>
+        {DEMO.email && (
+          <div className="demo-box">
+            <p>Just looking? Open the notes of a small design studio.</p>
+            <button type="button" className="btn full" disabled={busy} onClick={() => signIn(DEMO)}>Open the demo workspace</button>
+          </div>
+        )}
       </form>
     </AuthLayout>
   );

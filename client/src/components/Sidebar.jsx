@@ -1,4 +1,4 @@
-// Left sidebar (always dark): brand, organisation + plan, note usage, navigation,
+// Left sidebar: brand, organisation + plan, note usage, navigation,
 // theme toggle and user menu. On mobile it becomes a slide-in drawer (Esc closes it).
 import { useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
@@ -41,7 +41,7 @@ export default function Sidebar() {
 
       <aside className={`sidebar ${open ? 'open' : ''}`}>
         <div className="sidebar-head">
-          <div className="brand-row"><Logo size={24} /><span className="brand-name">{BRAND}</span></div>
+          <div className="brand-row"><Logo size={28} /><span className="brand-name">{BRAND}</span></div>
           <button className="icon-btn mobile-only" aria-label="Close menu" onClick={close}><FiX /></button>
         </div>
 
@@ -81,7 +81,7 @@ export default function Sidebar() {
         </nav>
 
         <div className="sidebar-foot">
-          <Avatar name={user.name} size={28} />
+          <Avatar name={user.name} size={34} />
           <div className="me">
             <div className="me-name">{user.name}</div>
             <div className="me-role">{user.isPlatformAdmin ? 'Platform admin' : isAdmin ? 'Admin' : 'Member'}</div>

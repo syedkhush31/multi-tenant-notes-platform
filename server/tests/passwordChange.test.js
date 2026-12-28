@@ -57,6 +57,19 @@ describe('forced password change (users created on the Team page)', () => {
 });
 
 describe('change-password', () => {
+  test('the public demo account keeps its password', async () => {
+    const demo = await createOrg('Demo');
+    process.env.VITE_DEMO_EMAIL = demo.email;
+    try {
+      const res = await change(demo, 'password123', 'taken-over-1');
+      expect(res.status).toBe(403);
+      expect(res.body.message).toBe('The password of the demo account cannot be changed');
+    } finally {
+      delete process.env.VITE_DEMO_EMAIL;
+    }
+    expect((await request(app).post('/api/auth/login').send({ email: demo.email, password: 'password123' })).status).toBe(200);
+  });
+
   test('wrong current password -> 400 and nothing changes', async () => {
     const org = await createOrg('ChangeWrong');
     const res = await change(org, 'not-my-password', 'another-pass-123');

@@ -127,9 +127,13 @@ router.post('/change-password', authenticate, async (req, res, next) => {
     const newPassword = requirePassword(req.body.newPassword); // min 8 chars
 
     const [rows] = await pool.query(
-      'SELECT password_hash FROM users WHERE id = ? AND tenant_id = ?',
+      'SELECT email, password_hash FROM users WHERE id = ? AND tenant_id = ?',
       [req.user.id, req.user.tenantId]
     );
+    // The public demo login must keep working for the next visitor.
+    if (rows[0].email === process.env.VITE_DEMO_EMAIL) {
+      throw new HttpError(403, 'The password of the demo account cannot be changed');
+    }
     if (!(await bcrypt.compare(current, rows[0].password_hash))) {
       throw new HttpError(400, 'Current password is incorrect');
     }

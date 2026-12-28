@@ -1,10 +1,10 @@
-// Logo mark: an "M" built from straight strokes inside a small emerald square.
-// Drawn with SVG so it stays sharp at any size. No gradients, no glow.
+// Logo mark: a sheet of notebook paper with its red margin line. Same drawing as public/favicon.svg.
 export default function Logo({ size = 24 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="logo-mark">
-      <rect width="24" height="24" rx="6" fill="var(--accent)" />
-      <path d="M6.5 17.5V7h2.2l3.3 5.2L15.3 7h2.2v10.5h-2.1v-6.3l-2.5 3.9h-1.8L8.6 11.2v6.3z" fill="#03261A" />
+      <rect width="24" height="24" rx="7" fill="var(--accent)" />
+      <path d="M8 4v16" stroke="#FF9A8D" strokeWidth="2" strokeLinecap="round" />
+      <path d="M12 8.5h6M12 12.5h6M12 16.5h3.5" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
